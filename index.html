@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurs</title>
+<style>
+body { margin: 0; background: #2f4b3c; color: #ffffff; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#m { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+#m i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #4f6a5b; border-top-color: #ffffff; animation: s 0.9s linear infinite; }
+#m button { font: inherit; padding: 10px 20px; border-radius: 12px; border: 1.5px solid #ffffff; background: none; color: inherit; }
+@keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="m"><i></i></div>
+<script>
+// The kids' link outside Google (GitHub Pages). Kids whose browser is signed in to a supervised Google account can't open
+// script.google.com; this page fetches the kids' page from the course's kids' deployment WITHOUT cookies and shows it
+// here, so Google never sees an account. The deployment id comes after # in the link (and is remembered on the phone
+// for the home-screen icon); the page itself holds no data and never needs to change.
+// Source of truth: repo climbing-apps, kids-link/index.html (server side: kurs-app/KursLink.gs).
+(function () {
+  var KEY = 'kurs-link', m = document.getElementById('m'), id = location.hash.slice(1);
+  try { if (/^[\w-]{20,}$/.test(id)) localStorage.setItem(KEY, id); else id = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (!/^[\w-]{20,}$/.test(id)) { m.textContent = 'Link unvollständig'; return; }
+  var EXEC = 'https://script.google.com/macros/s/' + id + '/exec';
+  function attr(s, re) { var x = re.exec(s); return x ? x[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : ''; }
+  // The home-screen manifest: the app's name and icon from the fetched page, opening this link.
+  function manifest(html) {
+    var name = attr(html, /<title>([^<]*)<\/title>/) || 'Kurs', icon = attr(html, /<link rel="icon" href="([^"]*)"/), base = location.origin + location.pathname;
+    var j = {id: base, name: name, short_name: name, start_url: base + '#' + id, scope: base, display: 'standalone', background_color: '#2f4b3c', theme_color: '#2f4b3c',
+      icons: icon ? [{src: icon, sizes: '256x256', type: 'image/png', purpose: 'any'}] : []};
+    try { return '<link rel="manifest" href="' + URL.createObjectURL(new Blob([JSON.stringify(j)], {type: 'application/manifest+json'})) + '">'; } catch (e) { return ''; }
+  }
+  function load() {
+    m.innerHTML = '<i></i>';
+    fetch(EXEC + '?shell=1', {credentials: 'omit'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
+      if (html.indexOf('<head>') < 0) throw new Error('page');
+      var head = '<script>var KURS_EXEC = ' + JSON.stringify(EXEC) + ';<\/script>' + manifest(html) + '<meta name="theme-color" content="#2f4b3c">';
+      document.open(); document.write(html.replace('<head>', '<head>' + head)); document.close();
+    }).catch(function () {
+      m.innerHTML = '<div>Keine Verbindung</div><button type="button">Nochmal</button>';
+      m.querySelector('button').onclick = load;
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
