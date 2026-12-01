@@ -18,24 +18,26 @@ body { margin: 0; background: #2f4b3c; color: #ffffff; font: 16px/1.4 system-ui,
 // The kids' link outside Google (GitHub Pages). Kids whose browser is signed in to a supervised Google account can't open
 // script.google.com; this page fetches the kids' page from the course's kids' deployment WITHOUT cookies and shows it
 // here, so Google never sees an account. The deployment id comes after # in the link (and is remembered on the phone
-// for the home-screen icon); the page itself holds no data and never needs to change.
+// for the home-screen icon); the page itself holds no data and never needs to change. Link: #<deployment id>/<course id>
+// (one deployment serves every course; a link without a course is an old course's own deployment).
 // Source of truth: repo climbing-apps, kids-link/index.html (server side: kurs-app/KursLink.gs).
 (function () {
-  var KEY = 'kurs-link', m = document.getElementById('m'), id = location.hash.slice(1);
-  try { if (/^[\w-]{20,}$/.test(id)) localStorage.setItem(KEY, id); else id = localStorage.getItem(KEY) || ''; } catch (e) {}
-  if (!/^[\w-]{20,}$/.test(id)) { m.textContent = 'Link unvollständig'; return; }
+  var KEY = 'kurs-link', m = document.getElementById('m'), h = location.hash.slice(1), OK = /^[\w-]{20,}(\/[a-z0-9]{4,12})?$/;
+  try { if (OK.test(h)) localStorage.setItem(KEY, h); else h = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (!OK.test(h)) { m.textContent = 'Link unvollständig'; return; }
+  var id = h.split('/')[0], course = h.split('/')[1] || '';
   var EXEC = 'https://script.google.com/macros/s/' + id + '/exec';
   function attr(s, re) { var x = re.exec(s); return x ? x[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : ''; }
   // The home-screen manifest: the app's name and icon from the fetched page, opening this link.
   function manifest(html) {
     var name = attr(html, /<title>([^<]*)<\/title>/) || 'Kurs', icon = attr(html, /<link rel="icon" href="([^"]*)"/), base = location.origin + location.pathname;
-    var j = {id: base, name: name, short_name: name, start_url: base + '#' + id, scope: base, display: 'standalone', background_color: '#2f4b3c', theme_color: '#2f4b3c',
+    var j = {id: base, name: name, short_name: name, start_url: base + '#' + h, scope: base, display: 'standalone', background_color: '#2f4b3c', theme_color: '#2f4b3c',
       icons: icon ? [{src: icon, sizes: '256x256', type: 'image/png', purpose: 'any'}] : []};
     try { return '<link rel="manifest" href="' + URL.createObjectURL(new Blob([JSON.stringify(j)], {type: 'application/manifest+json'})) + '">'; } catch (e) { return ''; }
   }
   function load() {
     m.innerHTML = '<i></i>';
-    fetch(EXEC + '?shell=1', {credentials: 'omit'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
+    fetch(EXEC + '?shell=1' + (course ? '&c=' + course : ''), {credentials: 'omit'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
       if (html.indexOf('<head>') < 0) throw new Error('page');
       var head = '<script>var KURS_EXEC = ' + JSON.stringify(EXEC) + ';<\/script>' + manifest(html) + '<meta name="theme-color" content="#2f4b3c">';
       document.open(); document.write(html.replace('<head>', '<head>' + head)); document.close();
