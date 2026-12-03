@@ -37,7 +37,7 @@ body { margin: 0; background: #2f4b3c; color: #ffffff; font: 16px/1.4 system-ui,
   }
   function load() {
     m.innerHTML = '<i></i>';
-    fetch(EXEC + '?shell=1' + (course ? '&c=' + course : ''), {credentials: 'omit'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
+    fetch(EXEC + '?shell=1' + (course ? '&kurs=' + course : ''), {credentials: 'omit'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
       if (html.indexOf('<head>') < 0) throw new Error('page');
       var head = '<script>var KURS_EXEC = ' + JSON.stringify(EXEC) + ';<\/script>' + manifest(html) + '<meta name="theme-color" content="#2f4b3c">';
       document.open(); document.write(html.replace('<head>', '<head>' + head)); document.close();
